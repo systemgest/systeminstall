@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Represents a product in the inventory.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The product name." },
+        "barcode": { "type": "string", "description": "Barcode or SKU." },
+        "category": { "type": "string", "description": "Category name." },
+        "salePrice": { "type": "number", "description": "Selling price." },
+        "costPrice": { "type": "number", "description": "Cost price." },
+        "currentStock": { "type": "number", "description": "Current inventory level." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "salePrice", "currentStock"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Represents a completed transaction.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "description": "List of products sold."
+        },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["dinheiro", "pix", "debito", "credito"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      },
+      "required": ["items", "total", "paymentMethod", "timestamp", "userId"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Represents a system user.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "operator"] }
+      },
+      "required": ["name", "role"]
+    },
+    "SystemConfig": {
+      "title": "System Configuration",
+      "description": "Global system settings.",
+      "type": "object",
+      "properties": {
+        "technicalPassword": { "type": "string", "description": "Hashed or plain password for technical access." },
+        "companyName": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["technicalPassword"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Collection of products."
+    },
+    "/sales/{saleId}": {
+      "schema": "Sale",
+      "description": "Collection of sales."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profiles."
+    },
+    "/system_config/{configId}": {
+      "schema": "SystemConfig",
+      "description": "System-wide settings."
+    }
+  }
+}

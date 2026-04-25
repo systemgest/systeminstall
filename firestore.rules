@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isAdmin() { 
+      return isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; 
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.salePrice is number && data.salePrice >= 0
+        && data.costPrice is number && data.costPrice >= 0
+        && data.currentStock is number && data.currentStock >= 0
+        && data.barcode is string && data.barcode.size() <= 100
+        && data.category is string && data.category.size() <= 100;
+    }
+
+    match /products/{productId} {
+      allow read: if isSignedIn();
+      allow create: if isVerified() && isValidId(productId) && isValidProduct(incoming());
+      allow update: if isVerified() && isValidId(productId) && isValidProduct(incoming()) 
+        && (isAdmin() || (incoming().diff(existing()).affectedKeys().hasOnly(['currentStock', 'updatedAt'])));
+      allow delete: if isAdmin();
+    }
+
+    function isValidSale(data) {
+      return data.items is list && data.items.size() > 0
+        && data.total is number && data.total >= 0
+        && data.subtotal is number && data.subtotal >= 0
+        && data.discount is number && data.discount >= 0
+        && data.paymentMethod in ['dinheiro', 'pix', 'debito', 'credito']
+        && data.timestamp is number
+        && data.userId == request.auth.uid;
+    }
+
+    match /sales/{saleId} {
+      allow read: if isSignedIn();
+      allow create: if isVerified() && isValidId(saleId) && isValidSale(incoming());
+      allow update, delete: if false; 
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) && incoming().role == existing().role;
+    }
+
+    match /system_config/{configId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn(); // Liberado temporariamente para inicialização técnica
+    }
+  }
+}
